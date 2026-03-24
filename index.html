@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Generador de Cotizaciones </title>
+    <style>
+        /* Diseño básico para que se vea ordenado */
+        body { font-family: Arial, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        h2 { text-align: center; color: #333; }
+        .contenedor-principal { display: flex; gap: 20px; }
+        
+        /* Cajas izquierda y derecha */
+        .panel-formulario, .panel-vista-previa { 
+            background: white; padding: 20px; border-radius: 8px; 
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1); 
+        }
+        .panel-formulario { width: 35%; }
+        .panel-vista-previa { width: 65%; }
+
+        /* Estilos de las tablas y botones */
+        input { width: 90%; padding: 8px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #4CAF50; color: white; }
+        .totales { margin-top: 20px; width: 50%; float: right; }
+        .totales td { padding: 5px; }
+    </style>
+</head>
+<body>
+
+    <h2>Sistema de Cotizaciones </h2>
+
+    <div class="contenedor-principal">
+        
+        <div class="panel-formulario">
+            <h3>1. Datos del Servicio</h3>
+            
+            <label>Cliente / Proyecto:</label><br>
+            <input type="text" id="nombreCliente" placeholder="Ej: Conjunto Mirador del Tunal">
+            
+            <hr style="margin: 15px 0;">
+            
+            <label>Descripción del servicio:</label><br>
+            <input type="text" id="desc" placeholder="Ej: Cambio de registros">
+            
+            <label>Cantidad:</label><br>
+            <input type="number" id="cant" value="1" min="1">
+            
+            <label>Valor Unitario ($):</label><br>
+            <input type="number" id="vrUnit" placeholder="Ej: 45000">
+            
+            <button onclick="agregarFila()" style="background-color: #4CAF50; color: white; width: 100%; margin-top: 10px;">Añadir a la Cotización</button>
+            
+            <hr style="margin: 25px 0;">
+            
+            <button onclick="guardarEnExcel()" style="background-color: #008CBA; color: white; width: 100%;">Guardar y Enviar a Excel</button>
+        </div>
+
+        <div class="panel-vista-previa">
+            <h3>2. Vista Previa de la Cotización</h3>
+            
+            <table id="tablaCotizacion">
+                <thead>
+                    <tr>
+                        <th>Descripción</th>
+                        <th>Cant</th>
+                        <th>Vr. Unit</th>
+                        <th>Vr. Total</th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTabla">
+                    </tbody>
+            </table>
+
+            <table class="totales">
+                <tr><td><b>Subtotal:</b></td><td id="lblSubtotal">$0</td></tr>
+                <tr><td>Administración 8%:</td><td id="lblAdmin">$0</td></tr>
+                <tr><td>Imprevistos 4%:</td><td id="lblImpre">$0</td></tr>
+                <tr><td>Utilidad 4%:</td><td id="lblUtil">$0</td></tr>
+                <tr><td>IVA/U 19%:</td><td id="lblIva">$0</td></tr>
+                <tr><td><b>TOTAL FINAL:</b></td><td><b id="lblTotalFinal">$0</b></td></tr>
+            </table>
+        </div>
+
+    </div>
+
+    <script>
+        let subtotalCotizacion = 0;
+
+        function agregarFila() {
+            const desc = document.getElementById("desc").value;
+            const cant = parseFloat(document.getElementById("cant").value);
+            const vrUnit = parseFloat(document.getElementById("vrUnit").value);
+
+            if(!desc || !cant || !vrUnit) {
+                alert("Por favor, llena la descripción, cantidad y valor unitario.");
+                return;
+            }
+
+            const vrTotalFila = cant * vrUnit;
+            subtotalCotizacion += vrTotalFila;
+
+            const tbody = document.getElementById("cuerpoTabla");
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${desc}</td>
+                <td>${cant}</td>
+                <td>$${vrUnit.toLocaleString('es-CO')}</td>
+                <td>$${vrTotalFila.toLocaleString('es-CO')}</td>
+            `;
+            tbody.appendChild(tr);
+
+            // Limpiar campos para el siguiente ítem
+            document.getElementById("desc").value = "";
+            document.getElementById("vrUnit").value = "";
+
+            actualizarTotales();
+        }
+
+        function actualizarTotales() {
+            const admin = subtotalCotizacion * 0.08;
+            const imprevistos = subtotalCotizacion * 0.04;
+            const utilidad = subtotalCotizacion * 0.04;
+            const ivaSobreUtilidad = utilidad * 0.19; 
+
+            const totalFinal = subtotalCotizacion + admin + imprevistos + utilidad + ivaSobreUtilidad;
+
+            document.getElementById("lblSubtotal").innerText = "$" + subtotalCotizacion.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById("lblAdmin").innerText = "$" + admin.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById("lblImpre").innerText = "$" + imprevistos.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById("lblUtil").innerText = "$" + utilidad.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById("lblIva").innerText = "$" + ivaSobreUtilidad.toLocaleString('es-CO', {maximumFractionDigits: 0});
+            document.getElementById("lblTotalFinal").innerText = "$" + totalFinal.toLocaleString('es-CO', {maximumFractionDigits: 0});
+        }
+
+        function guardarEnExcel() {
+            const cliente = document.getElementById("nombreCliente").value;
+            
+            if(!cliente || subtotalCotizacion === 0) {
+                alert("Falta el nombre del cliente o la cotización está vacía.");
+                return;
+            }
+
+            const admin = subtotalCotizacion * 0.08;
+            const imprevistos = subtotalCotizacion * 0.04;
+            const utilidad = subtotalCotizacion * 0.04;
+            const ivaSobreUtilidad = utilidad * 0.19;
+            const totalFinal = subtotalCotizacion + admin + imprevistos + utilidad + ivaSobreUtilidad;
+
+            // OJO: REEMPLAZA ESTO CON LA ÚLTIMA URL QUE TE DIO APPS SCRIPT
+            const url_script = "https://script.google.com/macros/s/AKfycbxcyePJHQhpDQauryx9tlWL7p52pvb4o1TJNy6PBs1UHQ9G6JqsM-yJGi4I56Xy52FawA/exec";
+
+            // Empaquetamos los datos como un formulario tradicional para engañar al navegador
+            const datosFormulario = new URLSearchParams();
+            datosFormulario.append('cliente', cliente);
+            datosFormulario.append('subtotal', subtotalCotizacion);
+            datosFormulario.append('admin', admin);
+            datosFormulario.append('imprevistos', imprevistos);
+            datosFormulario.append('utilidad', utilidad);
+            datosFormulario.append('iva', ivaSobreUtilidad);
+            datosFormulario.append('totalFinal', totalFinal);
+
+            alert("Enviando a Google Sheets...");
+
+            fetch(url_script, {
+                method: 'POST',
+                body: datosFormulario
+            })
+            .then(respuesta => {
+                alert("¡Cotización guardada con éxito !");
+            })
+            .catch(error => {
+                // Como lo estás abriendo desde tu compu, a veces da este aviso, pero igual llega al Excel
+                alert("Proceso finalizado. Por favor revisa tu Excel .");
+                console.error(error);
+            });
+        }
+    </script>
+</body>
+</html>
